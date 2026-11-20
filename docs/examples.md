@@ -16,6 +16,22 @@ Install and sign in following the [README](../README.md). Examples target a loca
 
 The upstream defaults to Google's `https://generativelanguage.googleapis.com/v1beta/decisions`. This does **not** register the same path locally. View the gateway's API list using `GET /` and its `apis` field; `GET /apis` returns 404 in the tested host version.
 
+### Configure a relay
+
+For a Gemini Decisions relay that uses Bearer authentication, open **Plugins → Installed → Options**. Replace the example URL with your relay's full HTTPS Decisions endpoint and save these options.
+
+```json
+{
+  "endpoint": "https://relay.example.com/v1beta/decisions",
+  "authMode": "bearer"
+}
+```
+
+- The **upstream API key** authenticates Magpie to the relay. Run `plugin login gemini-decision-adapter` with the Magpie CLI and enter the key issued by the relay at the prompt. The plugin sends the stored key to the relay as `Authorization: Bearer …`.
+- **`MAGPIE_API_KEY`** authenticates the caller to the local Magpie gateway. If the gateway requires authentication, set this environment variable to the gateway's own key. The caller sends it to the gateway as `Authorization: Bearer …`.
+
+### Prepare and send a request
+
 Each JSON block below is a complete request unless labelled as a response. Save a request as `request.template.json` in the repository root. `<BASE64:...>` placeholders are instructions for the following helper, not valid media bytes. The included [fixtures](../test/fixtures/media/manifest.json) contain only synthetic data.
 
 From the repository root, replace placeholders with file bytes without putting large Base64 payloads in command arguments. This also works for requests with no placeholders:
@@ -52,7 +68,7 @@ curl --fail-with-body --silent --show-error \
   --data-binary @request.json
 ```
 
-For a gateway requiring authentication, this alternative reads `MAGPIE_API_KEY` from the environment without putting its value in command arguments. It is the **local gateway credential**. The upstream provider key belongs in Magpie's `plugin login`, not these requests.
+For a gateway requiring authentication, this alternative reads `MAGPIE_API_KEY` from the environment without putting its value in command arguments.
 
 ```sh
 python3 - /v1/systemone <<'PY'

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-Version **0.2.0** lets Magpie use `gemini-decision-1` for decisions over text, images, audio, video, and PDF, including intent classification for routing groups. It supports the official Google Gemini Decisions API and compatible relays with Bearer authentication.
+Version **0.3.0** lets Magpie use `gemini-decision-1` for decisions over text, images, audio, video, and PDF, including intent classification for routing groups. It supports the official Google Gemini Decisions API and compatible relays with Bearer authentication.
 
 Provider ID: `gemini-decision-adapter`. Full model ID: `gemini-decision-adapter/gemini-decision-1`.
 
@@ -33,21 +33,25 @@ Magpie converts OpenAI-style `/v1/decisions` requests (`input` and a `questions`
 
 OpenAI `predicate` maps to `noul`; the other question types are `choice` and `score`. Magpie handles array conversion and answer order. The plugin rejects missing answers, invalid probabilities or usage, non-JSON responses, upstream errors, and blocked input with explicit errors.
 
-## Local installation and login
+## Installation and login
 
 Use a Magpie version supporting provider plugins and System One; the tested version is **0.1.4587**. The plugin has no additional npm dependencies; unit tests require Node.js 20+.
 
-Run from the plugin directory. The macOS app CLI may not be on `PATH`:
+Install from npm by its full package name. The macOS app CLI may not be on `PATH`:
 
 ```sh
 MAGPIE_BIN=/Applications/magpie.app/Contents/MacOS/magpie
-PLUGIN_DIR="$PWD"
-"$MAGPIE_BIN" plugin add "$PWD"
+PLUGIN_SPEC=magpie-gemini-decision-plugin@latest
+"$MAGPIE_BIN" plugin add "$PLUGIN_SPEC"
 "$MAGPIE_BIN" plugin login gemini-decision-adapter
 "$MAGPIE_BIN" plugin list --json
 ```
 
-Enter the upstream API key at the login prompt. Magpie manages credentials: do not put keys in source code, command arguments, or plugin options, and do not manually edit `plugin-auth.json`. This is a local installation; keep the source directory in place. After changing the source, saving plugin options can trigger a reload; confirm it with a real request.
+Enter the upstream API key at the login prompt. Magpie manages credentials: do not put keys in source code, command arguments, or plugin options, and do not manually edit `plugin-auth.json`.
+
+With the plugin enabled, open **Plugins → Installed → Options** to edit `endpoint` and `authMode`. Version 0.3.0 supplies the Google defaults as an editable template. Save to apply your changes. For a relay, configure its endpoint and authentication mode before sending requests.
+
+For local development, set `PLUGIN_SPEC="$PWD"` in the source directory and use the same installation command. Keep that directory in place. A local path and an npm package are separate plugin entries; configure the new entry when switching between them. If the discovery page has not listed the package yet, installation by the full npm name still works.
 
 ## Upstream configuration
 
@@ -65,14 +69,14 @@ The default configuration uses Google directly:
 For a compatible relay, replace the example address:
 
 ```sh
-"$MAGPIE_BIN" plugin options "$PLUGIN_DIR" \
+"$MAGPIE_BIN" plugin options "$PLUGIN_SPEC" \
   '{"endpoint":"https://relay.example.com/v1beta/decisions","authMode":"bearer"}'
 ```
 
 To restore the Google defaults:
 
 ```sh
-"$MAGPIE_BIN" plugin options "$PLUGIN_DIR" off
+"$MAGPIE_BIN" plugin options "$PLUGIN_SPEC" off
 ```
 
 After switching services, run `plugin login gemini-decision-adapter` with that service's key. Keys are generally not interchangeable. Each request uses Magpie's currently selected account. The plugin preserves cancellation, adds no retries, follows no redirects, and forwards no caller cookies or credentials. Upstream HTTP errors retain status and retry information, without exposing raw error bodies that might contain credentials.

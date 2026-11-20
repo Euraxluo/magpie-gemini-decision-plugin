@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-バージョン **0.2.0** は、Magpie で `gemini-decision-1` を使い、テキスト、画像、音声、動画、PDF をもとに判定するためのプラグインです。ルーティンググループの意図分類にも利用できます。Google 公式の Gemini Decisions API と、Bearer 認証を使う互換中継サービスに対応しています。
+バージョン **0.3.0** は、Magpie で `gemini-decision-1` を使い、テキスト、画像、音声、動画、PDF をもとに判定するためのプラグインです。ルーティンググループの意図分類にも利用できます。Google 公式の Gemini Decisions API と、Bearer 認証を使う互換中継サービスに対応しています。
 
 プロバイダー ID：`gemini-decision-adapter`。完全なモデル ID：`gemini-decision-adapter/gemini-decision-1`。
 
@@ -33,21 +33,25 @@ API 一覧は `GET /` の JSON レスポンス内の `apis` フィールドで�
 
 OpenAI の `predicate` は `noul` に対応し、ほかの質問タイプは `choice` と `score` です。配列の変換と回答順序は Magpie が処理します。回答の欠落、不正な確率や使用量、JSON 以外の応答、上流エラー、ブロックされた入力は、明示的なエラーとして返します。
 
-## ローカルインストールとログイン
+## インストールとログイン
 
 provider plugin と System One に対応する Magpie が必要です。検証済みバージョンは **0.1.4587** です。プラグインに追加の npm 依存関係はありません。単体テストには Node.js 20 以降が必要です。
 
-プラグインのディレクトリで実行します。macOS アプリの CLI は `PATH` に含まれていない場合があります。
+完全なパッケージ名を指定して npm からインストールします。macOS アプリの CLI は `PATH` に含まれていない場合があります。
 
 ```sh
 MAGPIE_BIN=/Applications/magpie.app/Contents/MacOS/magpie
-PLUGIN_DIR="$PWD"
-"$MAGPIE_BIN" plugin add "$PWD"
+PLUGIN_SPEC=magpie-gemini-decision-plugin@latest
+"$MAGPIE_BIN" plugin add "$PLUGIN_SPEC"
 "$MAGPIE_BIN" plugin login gemini-decision-adapter
 "$MAGPIE_BIN" plugin list --json
 ```
 
-ログイン時のプロンプトで上流サービスの API キーを入力してください。認証情報は Magpie が管理します。ソース、コマンド引数、プラグイン設定にキーを記載せず、`plugin-auth.json` も手動で編集しないでください。ローカルインストールのため、ソースディレクトリは保持してください。ソース変更後は設定の保存で再読み込みを促し、実際のリクエストで反映を確認してください。
+ログイン時のプロンプトで上流サービスの API キーを入力してください。認証情報は Magpie が管理します。ソース、コマンド引数、プラグイン設定にキーを記載せず、`plugin-auth.json` も手動で編集しないでください。
+
+プラグインを有効にして、**プラグイン → インストール済み → オプション** から `endpoint` と `authMode` を編集します。0.3.0 では Google の既定設定を編集可能なテンプレートとして表示します。保存すると変更が適用されます。中継サービスを使う場合は、リクエストを送る前に接続先と認証方式を設定してください。
+
+ローカル開発では、ソースディレクトリで `PLUGIN_SPEC="$PWD"` を設定し、同じインストールコマンドを使ってください。そのディレクトリは保持してください。ローカルパスと npm パッケージは別のプラグイン項目なので、切り替えた後は新しい項目を設定します。発見ページにまだ表示されない場合も、完全な npm パッケージ名でインストールできます。
 
 ## 上流サービスの設定
 
@@ -65,14 +69,14 @@ PLUGIN_DIR="$PWD"
 互換中継サービスを使う場合は、例のアドレスを置き換えます。
 
 ```sh
-"$MAGPIE_BIN" plugin options "$PLUGIN_DIR" \
+"$MAGPIE_BIN" plugin options "$PLUGIN_SPEC" \
   '{"endpoint":"https://relay.example.com/v1beta/decisions","authMode":"bearer"}'
 ```
 
 Google の既定設定に戻す場合：
 
 ```sh
-"$MAGPIE_BIN" plugin options "$PLUGIN_DIR" off
+"$MAGPIE_BIN" plugin options "$PLUGIN_SPEC" off
 ```
 
 サービスの切り替え後は、`plugin login gemini-decision-adapter` でそのサービスのキーを登録してください。通常、別サービスのキーは流用できません。リクエストごとに Magpie で現在選択されているアカウントを使います。キャンセル信号を維持し、追加の再試行やリダイレクト追従は行わず、呼び出し元の Cookie や認証情報も転送しません。上流の HTTP エラーではステータスと再試行情報を保持しますが、認証情報を含む可能性のある生のエラー本文は公開しません。

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-版本 **0.2.0** 讓 Magpie 使用 `gemini-decision-1` 對文字、圖片、音訊、影片及 PDF 進行決策，也可作為路由群組的意圖分類器。支援 Google 官方 Gemini Decisions API，以及採用 Bearer 驗證的相容轉接服務。
+版本 **0.3.0** 讓 Magpie 使用 `gemini-decision-1` 對文字、圖片、音訊、影片及 PDF 進行決策，也可作為路由群組的意圖分類器。支援 Google 官方 Gemini Decisions API，以及採用 Bearer 驗證的相容轉接服務。
 
 供應商 ID：`gemini-decision-adapter`。完整模型 ID：`gemini-decision-adapter/gemini-decision-1`。
 
@@ -33,21 +33,25 @@ Magpie 將 OpenAI 格式的 `/v1/decisions` 請求（`input` 與 `questions` 陣
 
 OpenAI `predicate` 對應 `noul`，其他題型為 `choice`、`score`。陣列轉換及答案順序由 Magpie 處理。若缺少答案、機率或用量無效、回應不是 JSON、上游出錯或輸入遭封鎖，外掛會回傳明確錯誤。
 
-## 本機安裝與登入
+## 安裝與登入
 
 需要支援 provider plugin 與 System One 的 Magpie，實測版本為 **0.1.4587**。外掛沒有額外 npm 相依套件；單元測試需要 Node.js 20+。
 
-在外掛目錄執行。macOS App 的 CLI 可能不在 `PATH`：
+透過完整套件名稱從 npm 安裝。macOS App 的 CLI 可能不在 `PATH`：
 
 ```sh
 MAGPIE_BIN=/Applications/magpie.app/Contents/MacOS/magpie
-PLUGIN_DIR="$PWD"
-"$MAGPIE_BIN" plugin add "$PWD"
+PLUGIN_SPEC=magpie-gemini-decision-plugin@latest
+"$MAGPIE_BIN" plugin add "$PLUGIN_SPEC"
 "$MAGPIE_BIN" plugin login gemini-decision-adapter
 "$MAGPIE_BIN" plugin list --json
 ```
 
-請在登入提示中輸入上游 API key。憑證由 Magpie 管理，請勿寫入原始碼、命令列參數或外掛選項，也不要手動編輯 `plugin-auth.json`。這是本機安裝，請保留原始碼目錄。修改原始碼後，儲存外掛選項可觸發重新載入，並應以實際請求確認生效。
+請在登入提示中輸入上游 API key。憑證由 Magpie 管理，請勿寫入原始碼、命令列參數或外掛選項，也不要手動編輯 `plugin-auth.json`。
+
+啟用外掛後，在 **外掛 → 已安裝 → 選項** 中編輯 `endpoint` 和 `authMode`。0.3.0 提供可編輯的 Google 預設設定範本，按下儲存後套用修改。使用轉接服務時，請先設定其位址及驗證方式，再傳送請求。
+
+本機開發時，在原始碼目錄設定 `PLUGIN_SPEC="$PWD"`，再使用相同的安裝命令，並保留該目錄。本機路徑與 npm 套件是獨立的外掛項目，切換安裝方式後需要設定新項目。如果「探索」頁尚未列出該套件，仍可透過完整 npm 套件名稱安裝。
 
 ## 上游設定
 
@@ -65,14 +69,14 @@ PLUGIN_DIR="$PWD"
 使用相容轉接服務時，請替換範例位址：
 
 ```sh
-"$MAGPIE_BIN" plugin options "$PLUGIN_DIR" \
+"$MAGPIE_BIN" plugin options "$PLUGIN_SPEC" \
   '{"endpoint":"https://relay.example.com/v1beta/decisions","authMode":"bearer"}'
 ```
 
 還原 Google 預設設定：
 
 ```sh
-"$MAGPIE_BIN" plugin options "$PLUGIN_DIR" off
+"$MAGPIE_BIN" plugin options "$PLUGIN_SPEC" off
 ```
 
 切換服務後，透過 `plugin login gemini-decision-adapter` 登入該服務的 key；不同服務的 key 通常無法通用。每次請求使用 Magpie 目前選取的帳號。外掛保留取消訊號，不額外重試、不跟隨重新導向、不轉送呼叫端的 Cookie 或憑證。上游 HTTP 錯誤保留狀態碼及重試資訊，不揭露可能含有憑證的原始錯誤內容。

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-版本 **0.2.0** 让 Magpie 使用 `gemini-decision-1` 对文本、图片、音频、视频和 PDF 完成决策，也可用作路由组的意图分类器。支持 Google 官方 Gemini Decisions API，以及使用 Bearer 认证的兼容中转服务。
+版本 **0.3.0** 让 Magpie 使用 `gemini-decision-1` 对文本、图片、音频、视频和 PDF 完成决策，也可用作路由组的意图分类器。支持 Google 官方 Gemini Decisions API，以及使用 Bearer 认证的兼容中转服务。
 
 供应商 ID：`gemini-decision-adapter`。完整模型 ID：`gemini-decision-adapter/gemini-decision-1`。
 
@@ -33,21 +33,25 @@ Magpie 将 OpenAI 风格的 `/v1/decisions` 请求（`input` 和 `questions` 数
 
 OpenAI `predicate` 映射为 `noul`，其他题型为 `choice`、`score`。数组转换和答案顺序由 Magpie 处理。插件会对缺少答案、无效概率或用量、非 JSON 响应、上游错误和被阻止的输入返回明确错误。
 
-## 本地安装与登录
+## 安装与登录
 
 需要支持 provider plugin 与 System One 的 Magpie，实测版本为 **0.1.4587**。插件无额外 npm 依赖；单元测试需要 Node.js 20+。
 
-在插件目录执行。macOS App 的 CLI 可能不在 `PATH`：
+通过完整包名从 npm 安装。macOS App 的 CLI 可能不在 `PATH`：
 
 ```sh
 MAGPIE_BIN=/Applications/magpie.app/Contents/MacOS/magpie
-PLUGIN_DIR="$PWD"
-"$MAGPIE_BIN" plugin add "$PWD"
+PLUGIN_SPEC=magpie-gemini-decision-plugin@latest
+"$MAGPIE_BIN" plugin add "$PLUGIN_SPEC"
 "$MAGPIE_BIN" plugin login gemini-decision-adapter
 "$MAGPIE_BIN" plugin list --json
 ```
 
-在登录提示中输入上游 API key。凭据由 Magpie 管理，请勿写入源码、命令行参数或插件选项，也不要手动编辑 `plugin-auth.json`。这是本地安装，请保留源码目录。修改源码后，保存插件选项可触发重新加载，并应以实际请求确认生效。
+在登录提示中输入上游 API key。凭据由 Magpie 管理，请勿写入源码、命令行参数或插件选项，也不要手动编辑 `plugin-auth.json`。
+
+启用插件后，在 **插件 → 已安装 → 选项** 中编辑 `endpoint` 和 `authMode`。0.3.0 提供可编辑的 Google 默认配置模板，点击保存后应用修改。使用中转服务时，请先配置其地址和认证方式，再发送请求。
+
+本地开发时，在源码目录设置 `PLUGIN_SPEC="$PWD"`，再使用相同的安装命令，并保留该目录。本地路径与 npm 包是独立的插件条目，切换安装方式后需要配置新条目。如果“发现”页暂未列出该包，仍可通过完整 npm 包名安装。
 
 ## 上游配置
 
@@ -65,14 +69,14 @@ PLUGIN_DIR="$PWD"
 使用兼容中转时，替换示例地址：
 
 ```sh
-"$MAGPIE_BIN" plugin options "$PLUGIN_DIR" \
+"$MAGPIE_BIN" plugin options "$PLUGIN_SPEC" \
   '{"endpoint":"https://relay.example.com/v1beta/decisions","authMode":"bearer"}'
 ```
 
 恢复 Google 默认配置：
 
 ```sh
-"$MAGPIE_BIN" plugin options "$PLUGIN_DIR" off
+"$MAGPIE_BIN" plugin options "$PLUGIN_SPEC" off
 ```
 
 切换服务后，通过 `plugin login gemini-decision-adapter` 登录该服务的 key，不同服务的 key 通常不通用。每次请求使用 Magpie 当前选中的账户。插件保留取消信号，不额外重试、不跟随重定向、不转发调用方 Cookie 或凭据。上游 HTTP 错误保留状态码和重试信息，不暴露可能含凭据的原始错误体。

@@ -1,0 +1,89 @@
+{
+  "source": "Synthetic fixtures generated locally; no personal or business data",
+  "files": {
+    "image-blue.png": {
+      "truth": {
+        "color": "blue",
+        "shape": "circle"
+      },
+      "bytes": 3124,
+      "sha256": "345368df6e1388f5ae5b0f8271ecf48893ebe8a88b07085dc565b002df15413d"
+    },
+    "image-red.png": {
+      "truth": {
+        "color": "red",
+        "shape": "rectangle"
+      },
+      "bytes": 1969,
+      "sha256": "3298073ec9afd9f3a37d63a6814be28d663234c84c0734452079458990f853a5"
+    },
+    "audio-cancelled.wav": {
+      "truth": {
+        "transcript": "The order is cancelled and the refund has arrived.",
+        "status": "cancelled",
+        "refund": 2
+      },
+      "bytes": 92470,
+      "sha256": "ceeccd0f5cf18db0997ff42c0743d69dc0f56324b0d81417012c8a4d1993a33a"
+    },
+    "audio-active.wav": {
+      "truth": {
+        "transcript": "The order is active and no refund has been requested.",
+        "status": "active",
+        "refund": 0
+      },
+      "bytes": 103244,
+      "sha256": "e679355f2dd617d627a2cf8e963af3a4b1338b27f1b4bebbcb361397a7a13ec1"
+    },
+    "video-red-blue.mp4": {
+      "truth": {
+        "first": "red",
+        "last": "blue",
+        "changes": 1,
+        "duration_seconds": 4
+      },
+      "bytes": 3047,
+      "sha256": "9d4004abb7a76e3cef33960c8e0331cdb755bac1046ba825cb845ccdb510b928"
+    },
+    "video-blue-red.mp4": {
+      "truth": {
+        "first": "blue",
+        "last": "red",
+        "changes": 1,
+        "duration_seconds": 4
+      },
+      "bytes": 2992,
+      "sha256": "a84a18ca26896599338850becd4843df2f9bce7c173238d3e921ee27b06a591d"
+    },
+    "pdf-cloud.pdf": {
+      "truth": {
+        "lines": [
+          "Invoice",
+          "Purchase Order: PO-2479",
+          "Description: Cloud server hosting and storage",
+          "Total due: USD 83.00"
+        ],
+        "category": "cloud",
+        "has_po": true,
+        "amount": 83
+      },
+      "bytes": 722,
+      "sha256": "c23a329825cfd028467e4a4e284bb4c2d7d3acb7184b3e70dee9344c8258b410"
+    },
+    "pdf-travel.pdf": {
+      "truth": {
+        "lines": [
+          "Invoice",
+          "Reference: TR-832",
+          "Description: Airfare and hotel accommodation",
+          "Total due: USD 240.00"
+        ],
+        "category": "travel",
+        "has_po": false,
+        "amount": 240
+      },
+      "bytes": 716,
+      "sha256": "1dc1eda89555c901df323a61302d819659d5b078853aef39a8f3e39a80cc0c8f"
+    }
+  }
+}

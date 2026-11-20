@@ -1,0 +1,13 @@
+{
+  "name": "magpie-gemini-decision-plugin",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Gemini Decisions relay provider for Magpie System One and routing classifiers",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "adapter.mjs", "media.mjs", "README.md", "README.zh-CN.md", "README.zh-TW.md", "README.ja.md", "docs/examples.md", "VERIFICATION.md"],
+  "scripts": {"test": "node --test test/*.test.mjs"},
+  "engines": {"node": ">=20"},
+  "magpie": {"name": "Gemini Decision Adapter"}
+}

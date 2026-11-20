@@ -1,0 +1,23 @@
+# Local validation evidence may contain machine configuration and request metadata.
+/artifacts/
+/.local/
+node_modules/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.log
+*.tgz
+
+# Credentials and local configuration are never source files.
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+plugin-auth.json
+plugins.json
+providers.json
+settings.json
+gateway.json
+request.json
+request.template.json

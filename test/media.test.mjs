@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDecisionFetch } from "../adapter.mjs";
+import { createDecisionFetch, MODEL } from "../adapter.mjs";
 
 const endpoint = "https://relay.example/v1beta/decisions";
 const url = "https://relay.example/v1beta/systemone";
 const questions = { match: { type: "noul", instructions: "Does the media match?" } };
 const reply = { answers: { match: { type: "noul", noul: 0.9, confidence: 0.9 } }, usage: { total_input_tokens: 125, total_output_tokens: 0 } };
-const request = (extra) => ({ model: "gemini-decision-1", state: "Inspect the supplied media.", questions, ...extra });
+const request = (extra) => ({ model: MODEL, state: "Inspect the supplied media.", questions, ...extra });
 const send = (fetch, body) => fetch(url, { method: "POST", body: JSON.stringify(body) });
 
 for (const [type, mime_type] of [["image", "image/png"], ["audio", "audio/wav"], ["video", "video/mp4"], ["document", "application/pdf"]]) {

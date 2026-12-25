@@ -1,5 +1,6 @@
 export const PROVIDER = "gemini-decision-adapter";
-export const MODEL = "gemini-decision-1";
+export const MODEL = "gemini-decision-2";
+export const LEGACY_MODELS = ["gemini-decision-1"];
 export const DEFAULT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/decisions";
 
 export function settings(options = {}) {
@@ -15,6 +16,22 @@ export function settings(options = {}) {
 const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const probability = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
 
+// SAG CLI (System One client) passes instructions as a structured object; Gemini wants one string.
+function flattenInstructions(obj) {
+  const order = ["question", "candidate_title", "candidate_heading", "candidate_passage"];
+  const parts = [];
+  for (const key of order) {
+    const v = obj[key];
+    if (typeof v === "string" && v.trim()) parts.push(key === "question" ? v : `${key}:\n${v}`);
+  }
+  for (const [key, v] of Object.entries(obj)) {
+    if (order.includes(key)) continue;
+    if (typeof v === "string" && v.trim()) parts.push(`${key}:\n${v}`);
+    else if (v != null) parts.push(`${key}: ${JSON.stringify(v)}`);
+  }
+  return parts.join("\n\n");
+}
+
 export function apiKeyOf(auth) {
   if (auth?.type !== "api" || typeof auth.key !== "string") return undefined;
   // Validate before the host or this adapter constructs Headers: native errors can quote the key.
@@ -24,7 +41,9 @@ export function apiKeyOf(auth) {
 
 function asGemini(body) {
   if (!object(body) || !Object.hasOwn(body, "state")) throw new Error("a System One object with state is required");
-  if (body.model !== MODEL) throw new Error(`only ${MODEL} is supported`);
+  // Magpie may route with the provider prefix still attached (e.g. "gemini-decision-adapter/gemini-decision-2").
+  const bareModel = typeof body.model === "string" ? body.model.replace(new RegExp(`^${PROVIDER}/`), "") : body.model;
+  if (bareModel !== MODEL && !LEGACY_MODELS.includes(bareModel)) throw new Error(`only ${MODEL} is supported`);
   if (Object.hasOwn(body, "input")) throw new Error("use System One state, not input");
   for (const key of ["audio", "video", "files"]) {
     if (body[key] != null && !(Array.isArray(body[key]) && body[key].length === 0)) throw new Error("put attachments in the media array");
@@ -32,16 +51,27 @@ function asGemini(body) {
   if (!object(body.questions) || Object.keys(body.questions).length === 0) throw new Error("questions must be a nonempty name-to-question object");
   const questions = Object.fromEntries(Object.entries(body.questions).map(([name, q]) => {
     if (!object(q) || !["noul", "choice", "score"].includes(q.type)) throw new Error("question type must be noul, choice or score");
-    if (q.type === "choice") {
-      if (!object(q.criteria) || !Object.keys(q.criteria).length || Object.values(q.criteria).some(v => v != null && typeof v !== "string")) throw new Error("choice criteria must map choices to text or null");
-      return [name, { ...q, criteria: Object.fromEntries(Object.entries(q.criteria).map(([key, value]) => [key, value ?? ""])) }];
+    // SAG CLI sends `instructions` as an object ({question, candidate_title, candidate_passage, candidate_heading});
+    // Gemini requires a string. Flatten it in a stable order.
+    const q2 = object(q.instructions) ? { ...q, instructions: flattenInstructions(q.instructions) } : q;
+    if (q2.type === "noul" && object(q2.criteria) && !Object.hasOwn(q2.criteria, "true_description") && !Object.hasOwn(q2.criteria, "false_description")) {
+      // TypeSafe/System One style {true, false} -> Gemini style {true_description, false_description}
+      const t = q2.criteria.true ?? q2.criteria.yes ?? "";
+      const f = q2.criteria.false ?? q2.criteria.no ?? "";
+      if (typeof t === "string" && typeof f === "string") return [name, { ...q2, criteria: { true_description: t, false_description: f } }];
+      const { criteria, ...rest } = q2;
+      return [name, rest];
     }
-    if (q.type === "score" && (!Array.isArray(q.criteria) || !q.criteria.length || q.criteria.some(v => typeof v !== "string"))) throw new Error("score criteria must be an ordered array of strings");
-    return [name, q];
+    if (q2.type === "choice") {
+      if (!object(q2.criteria) || !Object.keys(q2.criteria).length || Object.values(q2.criteria).some(v => v != null && typeof v !== "string")) throw new Error("choice criteria must map choices to text or null");
+      return [name, { ...q2, criteria: Object.fromEntries(Object.entries(q2.criteria).map(([key, value]) => [key, value ?? ""])) }];
+    }
+    if (q2.type === "score" && (!Array.isArray(q2.criteria) || !q2.criteria.length || q2.criteria.some(v => typeof v !== "string"))) throw new Error("score criteria must be an ordered array of strings");
+    return [name, q2];
   }));
   const { state, images, media, audio, video, files, ...rest } = body;
   // The classifier's state includes history and context, not just its last message.
-  return { ...rest, input: mediaInput(state, images, media), questions };
+  return { ...rest, model: MODEL, input: mediaInput(state, images, media), questions };
 }
 
 function asSystemOne(body, questions) {

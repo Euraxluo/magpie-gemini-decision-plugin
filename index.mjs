@@ -3,7 +3,7 @@ import { createDecisionFetch, settings, apiKeyOf, PROVIDER, MODEL } from "./adap
 const models = {
   [MODEL]: {
     id: MODEL,
-    name: "Gemini Decision 1 · Adapter",
+    name: "Gemini Decision 2 · Adapter",
     decides: true,
     tool_call: false,
     reasoning: false,

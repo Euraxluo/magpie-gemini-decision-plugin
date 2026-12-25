@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDecisionFetch, settings } from "../adapter.mjs";
+import { createDecisionFetch, settings, MODEL } from "../adapter.mjs";
 import { GeminiDecisionPlugin } from "../index.mjs";
 
 const endpoint = "https://relay.example/v1beta/decisions";
@@ -15,8 +15,8 @@ const answers = {
   status: { type: "choice", choice: "pending", confidence: 0.9, probabilities: { pending: 0.9, cancelled: 0.05, other: 0.05 } },
   refund: { type: "score", score: 1.9, confidence: 0.9, legend: { 0: "尚未发起", 1: "处理中", 2: "已到账" }, probabilities: { 0: 0, 1: 0.1, 2: 0.9 } },
 };
-const request = (state = "订单正在处理。") => ({ model: "gemini-decision-1", state, questions });
-const reply = () => ({ model: "gemini-decision-1", answers, usage: { total_input_tokens: 226, total_output_tokens: 0 } });
+const request = (state = "订单正在处理。") => ({ model: MODEL, state, questions });
+const reply = () => ({ model: MODEL, answers, usage: { total_input_tokens: 226, total_output_tokens: 0 } });
 const post = (body = request(), extra = {}) => ({ method: "POST", body: JSON.stringify(body), ...extra });
 
 test("three question types preserve semantics, full state, answer metadata and zero output usage", async () => {
@@ -70,7 +70,7 @@ test("each request uses the currently selected account and supports Google heade
 });
 
 for (const [name, body] of [
-  ["absent state", { model: "gemini-decision-1", questions }],
+  ["absent state", { model: MODEL, questions }],
   ["questions array", { ...request(), questions: [] }],
   ["unknown model", { ...request(), model: "chat-model" }],
   ["invalid question type", { ...request(), questions: { q: { type: "predicate" } } }],
@@ -169,7 +169,7 @@ test("plugin registers only its decision provider and leaves other providers int
   await plugin.config(config);
   assert.equal(config.provider.existing, old);
   assert.equal(config.provider[plugin.auth.provider].decide, true);
-  const model = config.provider[plugin.auth.provider].models["gemini-decision-1"];
+  const model = config.provider[plugin.auth.provider].models[MODEL];
   assert.equal(model.decides, true);
   assert.equal(model.tool_call, false);
   assert.deepEqual(model.modalities.input, ["text", "image", "audio", "video", "pdf"]);
@@ -177,7 +177,7 @@ test("plugin registers only its decision provider and leaves other providers int
   const loaded = await plugin.auth.loader(async () => ({ type: "api", key: "test-key" }));
   assert.equal(loaded.baseURL, "https://relay.example/v1beta");
   assert.equal(typeof loaded.fetch, "function");
-  const normalized = { "gemini-decision-1": { api: { url: loaded.baseURL }, capabilities: { input: { text: true } } } };
+  const normalized = { [MODEL]: { api: { url: loaded.baseURL }, capabilities: { input: { text: true } } } };
   assert.equal(await plugin.provider.models({ models: normalized }), normalized);
 });
 
@@ -201,4 +201,27 @@ test("invalid key cannot leak through native Headers errors in loader or adapter
   assert.doesNotMatch(await res.text(), /unit-secret|injected/);
   const plugin = await GeminiDecisionPlugin();
   await assert.rejects(plugin.auth.loader(getAuth), e => { assert.doesNotMatch(e.message, /unit-secret|injected/); return true; });
+});
+
+test("SAG CLI shape: object instructions are flattened, {true,false} noul criteria become Gemini descriptions, prefixed model accepted", async () => {
+  let sent = null;
+  const f = createDecisionFetch({ endpoint, authMode: "bearer", getAuth: async () => ({ type: "api", key: "k" }), fetchImpl: async (target, init) => {
+    sent = JSON.parse(init.body);
+    return new Response(JSON.stringify({ model: MODEL, answers: { c1: { type: "noul", noul: 0.9 }, c2: { type: "noul", noul: 0.2 } }, usage: { total_input_tokens: 10, total_output_tokens: 0 } }), { status: 200 });
+  } });
+  const body = {
+    model: "gemini-decision-adapter/" + MODEL,
+    state: JSON.stringify({ original_question: "SAG 是什么", previously_retrieved_evidence: [] }),
+    questions: {
+      c1: { type: "noul", instructions: { question: "Q?", candidate_title: "t.md", candidate_heading: "h", candidate_passage: "passage text" }, criteria: { true: "necessary", false: "background" } },
+      c2: { type: "noul", instructions: "plain", criteria: { true: "x", false: "y" } },
+    },
+  };
+  const r = await f(url, { method: "POST", body: JSON.stringify(body) });
+  assert.equal(r.status, 200);
+  assert.equal(sent.model, MODEL);
+  assert.equal(typeof sent.questions.c1.instructions, "string");
+  assert.match(sent.questions.c1.instructions, /^Q\?\n\ncandidate_title:\nt\.md\n\ncandidate_heading:\nh\n\ncandidate_passage:\npassage text$/);
+  assert.deepEqual(sent.questions.c1.criteria, { true_description: "necessary", false_description: "background" });
+  assert.deepEqual(sent.questions.c2.criteria, { true_description: "x", false_description: "y" });
 });

@@ -1,18 +1,46 @@
 {
   "name": "magpie-gemini-decision-plugin",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Gemini Decisions relay provider for Magpie System One and routing classifiers",
-  "keywords": ["magpie-plugin", "opencode-plugin", "gemini", "gemini-decisions", "provider"],
-  "repository": {"type": "git", "url": "git+https://github.com/huangdijia/magpie-gemini-decision-plugin.git"},
-  "homepage": "https://github.com/huangdijia/magpie-gemini-decision-plugin#readme",
-  "bugs": {"url": "https://github.com/huangdijia/magpie-gemini-decision-plugin/issues"},
-  "publishConfig": {"access": "public", "registry": "https://registry.npmjs.org/"},
+  "keywords": [
+    "magpie-plugin",
+    "opencode-plugin",
+    "gemini",
+    "gemini-decisions",
+    "provider"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Euraxluo/magpie-gemini-decision-plugin.git"
+  },
+  "homepage": "https://github.com/Euraxluo/magpie-gemini-decision-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/Euraxluo/magpie-gemini-decision-plugin/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "type": "module",
   "main": "./index.mjs",
   "exports": "./index.mjs",
-  "files": ["index.mjs", "adapter.mjs", "media.mjs", "README.md", "README.zh-CN.md", "README.zh-TW.md", "README.ja.md", "docs/examples.md", "VERIFICATION.md"],
-  "scripts": {"test": "node --test test/*.test.mjs"},
-  "engines": {"node": ">=20"},
+  "files": [
+    "index.mjs",
+    "adapter.mjs",
+    "media.mjs",
+    "README.md",
+    "README.zh-CN.md",
+    "README.zh-TW.md",
+    "README.ja.md",
+    "docs/examples.md",
+    "VERIFICATION.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "magpie": {
     "name": "Gemini Decision Adapter",
     "options": {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDecisionFetch, settings, MODEL } from "../adapter.mjs";
+import { createDecisionFetch, settings, MODEL, ALIAS_MODELS } from "../adapter.mjs";
 import { GeminiDecisionPlugin } from "../index.mjs";
 
 const endpoint = "https://relay.example/v1beta/decisions";
@@ -224,4 +224,14 @@ test("SAG CLI shape: object instructions are flattened, {true,false} noul criter
   assert.match(sent.questions.c1.instructions, /^Q\?\n\ncandidate_title:\nt\.md\n\ncandidate_heading:\nh\n\ncandidate_passage:\npassage text$/);
   assert.deepEqual(sent.questions.c1.criteria, { true_description: "necessary", false_description: "background" });
   assert.deepEqual(sent.questions.c2.criteria, { true_description: "x", false_description: "y" });
+});
+
+test("jev alias models route to the same adapter so other System One clients need no reconfiguration", async () => {
+  let sent = null;
+  const f = createDecisionFetch({ endpoint, authMode: "bearer", getAuth: async () => ({ type: "api", key: "k" }), fetchImpl: async (t, init) => { sent = JSON.parse(init.body); return new Response(JSON.stringify({ model: MODEL, answers: { q: { type: "noul", noul: 0.8 } }, usage: { total_input_tokens: 5, total_output_tokens: 0 } }), { status: 200 }); } });
+  for (const alias of ALIAS_MODELS) {
+    const r = await f(url, { method: "POST", body: JSON.stringify({ model: "typesafe/" + alias, state: "s", questions: { q: { type: "noul", instructions: "x" } } }) });
+    assert.equal(r.status, 200, alias);
+    assert.equal(sent.model, MODEL);
+  }
 });

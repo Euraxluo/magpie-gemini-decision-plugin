@@ -1,6 +1,8 @@
 export const PROVIDER = "gemini-decision-adapter";
 export const MODEL = "gemini-decision-2";
 export const LEGACY_MODELS = ["gemini-decision-1"];
+// Aliases other Jev/System One clients already use; routed here so they need no reconfiguration.
+export const ALIAS_MODELS = ["jev-latest", "jev-preview", "jev"];
 export const DEFAULT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/decisions";
 
 export function settings(options = {}) {
@@ -42,8 +44,8 @@ export function apiKeyOf(auth) {
 function asGemini(body) {
   if (!object(body) || !Object.hasOwn(body, "state")) throw new Error("a System One object with state is required");
   // Magpie may route with the provider prefix still attached (e.g. "gemini-decision-adapter/gemini-decision-2").
-  const bareModel = typeof body.model === "string" ? body.model.replace(new RegExp(`^${PROVIDER}/`), "") : body.model;
-  if (bareModel !== MODEL && !LEGACY_MODELS.includes(bareModel)) throw new Error(`only ${MODEL} is supported`);
+  const bareModel = typeof body.model === "string" ? body.model.replace(/^(?:gemini-decision-adapter|typesafe)\//, "") : body.model;
+  if (bareModel !== MODEL && !LEGACY_MODELS.includes(bareModel) && !ALIAS_MODELS.includes(bareModel)) throw new Error(`only ${MODEL} is supported`);
   if (Object.hasOwn(body, "input")) throw new Error("use System One state, not input");
   for (const key of ["audio", "video", "files"]) {
     if (body[key] != null && !(Array.isArray(body[key]) && body[key].length === 0)) throw new Error("put attachments in the media array");

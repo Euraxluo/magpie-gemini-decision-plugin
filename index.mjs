@@ -1,15 +1,19 @@
-import { createDecisionFetch, settings, apiKeyOf, PROVIDER, MODEL } from "./adapter.mjs";
+import { createDecisionFetch, settings, apiKeyOf, PROVIDER, MODEL, ALIAS_MODELS } from "./adapter.mjs";
 
+const modelEntry = (id, name) => ({
+  id,
+  name,
+  decides: true,
+  tool_call: false,
+  reasoning: false,
+  limit: { context: 0, output: 0 },
+  modalities: { input: ["text", "image", "audio", "video", "pdf"], output: ["text"] },
+});
 const models = {
-  [MODEL]: {
-    id: MODEL,
-    name: "Gemini Decision 2 · Adapter",
-    decides: true,
-    tool_call: false,
-    reasoning: false,
-    limit: { context: 0, output: 0 },
-    modalities: { input: ["text", "image", "audio", "video", "pdf"], output: ["text"] },
-  },
+  [MODEL]: modelEntry(MODEL, "Gemini Decision 2 · Adapter"),
+  // Jev-compatible aliases: other System One clients can point at this provider
+  // with a familiar jev-* model name without changing their requests.
+  ...Object.fromEntries(ALIAS_MODELS.map((id) => [id, modelEntry(id, `Jev-compatible (${id}) · Adapter`)])),
 };
 
 // Magpie invokes every function exported by the entry point as a plugin factory.
